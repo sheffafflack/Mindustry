@@ -67,12 +67,12 @@ public class Threads{
 
     /** @return an executor with a fixed number of threads which do not expire */
     public static ExecutorService executor(@Nullable String name, int threads){
-        return executor(Executors.newFixedThreadPool(threads, r -> newThread(r, name, true)));
+        return new DirectExecutor();
     }
 
     /** @return an executor with a fixed number of threads which do not expire */
     public static ExecutorService executor(int threads){
-        return executor(Executors.newFixedThreadPool(threads, r -> newThread(r, null, true)));
+        return new DirectExecutor();
     }
 
     /** @see #executor(String, int) */
@@ -88,7 +88,7 @@ public class Threads{
     /** @return an executor with no max thread count. threads expire after 1 minute of inactivity
      *  @param min the number of threads to keep alive at all times after they are first started */
     public static ExecutorService unboundedExecutor(@Nullable String name, int min){
-        return executor(new ThreadPoolExecutor(min, Integer.MAX_VALUE, 1, TimeUnit.MINUTES, new SynchronousQueue<>(), r -> newThread(r, name, true)));
+        return new DirectExecutor();
     }
 
     /** @see #unboundedExecutor(String, int) */
@@ -104,9 +104,7 @@ public class Threads{
     /** @return an executor with a max thread count. threads expire after 1 minute of inactivity
      *  @param max maximum number of threads to create */
     public static ExecutorService boundedExecutor(@Nullable String name, int max){
-        ThreadPoolExecutor exec = new ThreadPoolExecutor(max, max, 1, TimeUnit.MINUTES, new LinkedBlockingQueue<>(), r -> newThread(r, name, true));
-        exec.allowCoreThreadTimeOut(true);
-        return executor(exec);
+        return new DirectExecutor();
     }
 
     /** Shuts down the executor and waits for its termination indefinitely. */
@@ -120,19 +118,11 @@ public class Threads{
     }
 
     public static void sleep(long ms){
-        try{
-            Thread.sleep(ms);
-        }catch(InterruptedException e){
-            throw new RuntimeException(e);
-        }
+        // Browser animation frames provide pacing; blocking sleep is unavailable.
     }
 
     public static void sleep(long ms, int ns){
-        try{
-            Thread.sleep(ms, ns);
-        }catch(InterruptedException e){
-            throw new RuntimeException(e);
-        }
+        // Browser animation frames provide pacing; blocking sleep is unavailable.
     }
 
     /** Throws an exception in the main game thread.*/
