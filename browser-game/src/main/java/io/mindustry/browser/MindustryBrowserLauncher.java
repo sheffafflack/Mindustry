@@ -1,6 +1,7 @@
 package io.mindustry.browser;
 
 import arc.Core;
+import arc.Events;
 import arc.backend.teavm.TeaApplication;
 import arc.backend.teavm.TeaAssetBridge;
 import arc.backend.teavm.TeaFiles;
@@ -11,6 +12,7 @@ import mindustry.ClientLauncher;
 import mindustry.net.Host;
 import mindustry.net.Net.NetProvider;
 import mindustry.net.NetConnection;
+import mindustry.game.EventType.ClientLoadEvent;
 import org.teavm.jso.JSBody;
 
 import java.io.IOException;
@@ -43,6 +45,10 @@ public final class MindustryBrowserLauncher {
     private static native void showStatus(String message);
 
     @JSBody(params = {"message"}, script =
+        "var node = document.getElementById('boot-status'); if(node){node.textContent=message;node.dataset.state='ready';setTimeout(function(){node.hidden=true;document.body.dataset.playing='';},1200);}")
+    private static native void showReady(String message);
+
+    @JSBody(params = {"message"}, script =
         "var node = document.getElementById('boot-status'); if(node){node.textContent='Boot error: '+message;node.dataset.state='error';}")
     private static native void showError(String message);
 
@@ -55,6 +61,7 @@ public final class MindustryBrowserLauncher {
 
         BrowserClient(TeaFiles files) {
             this.files = files;
+            Events.on(ClientLoadEvent.class, event -> showReady("Mindustry loaded"));
         }
 
         @Override
