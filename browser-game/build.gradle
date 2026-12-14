@@ -17,7 +17,7 @@ def productionBuild = providers.gradleProperty("production").map { it.toBoolean(
 dependencies {
     // Put the browser-specific Arc classes before the stock Arc artifact so TeaVM
     // resolves the web-safe implementations, not the JVM versions.
-    implementation files("../browser-backend/build/libs/browser-backend-0.1.0-SNAPSHOT.jar")
+    implementation files("../browser-backend/build/libs/mindustry-browser-backend-0.1.0-SNAPSHOT.jar")
     implementation files("../core/build/libs/core-release.jar")
 
     implementation "com.github.Anuken.Arc:arc-core:${arcHash}"
