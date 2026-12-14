@@ -43,3 +43,9 @@ jobs:
 
       - name: Compile browser backend against the exact pinned Arc revision
         run: ./gradlew -p browser-backend --no-daemon compileJava
+
+      - name: Package the exact Mindustry core for the browser entry point
+        run: ./gradlew --no-daemon :core:jar
+
+      - name: Compile the real Mindustry browser client with TeaVM
+        run: ./gradlew -p browser-game --no-daemon compileJava generateJavaScript
