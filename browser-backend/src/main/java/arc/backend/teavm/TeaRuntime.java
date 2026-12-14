@@ -3,7 +3,6 @@ package arc.backend.teavm;
 import arc.audio.Audio;
 import arc.util.Buffers;
 import arc.util.OS;
-import arc.util.Threads;
 import arc.util.Timer;
 import arc.util.io.FastDeflaterOutputStream;
 
@@ -24,7 +23,6 @@ public final class TeaRuntime{
         OS.setWebRuntime(true);
         Buffers.setJavaBufferFallback(true);
         Audio.setJavaFallback(true);
-        Threads.setThreadlessExecutorFallback(true);
         Timer.setThreadlessFallback(true);
         FastDeflaterOutputStream.setStreamFactory(TeaDeflaterOutputStream::new);
         configured = true;
