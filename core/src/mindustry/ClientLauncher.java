@@ -167,11 +167,11 @@ public abstract class ClientLauncher extends ApplicationCore implements Platform
             content.createBaseContent();
             content.loadColors();
         }, () -> {
-            mods.loadScripts();
+            loadModScripts();
             content.createModContent();
         });
 
-        assets.load(mods);
+        queueModAssets();
         assets.loadRun("mergeUI", PixmapPacker.class, () -> {}, () -> Fonts.mergeFontAtlas(atlas));
 
         add(logic = new Logic());
@@ -190,6 +190,21 @@ public abstract class ClientLauncher extends ApplicationCore implements Platform
         assets.loadRun("baseparts", BaseRegistry.class, () -> {}, () -> bases.load());
 
         Core.assets.load("sprites/schematic-background.png", Texture.class).loaded = t -> t.setWrap(TextureWrap.repeat);
+    }
+
+    /** Loads JVM mod scripts; browser launchers may disable dynamic JVM scripting. */
+    protected void loadModScripts(){
+        mods.loadScripts();
+    }
+
+    /** Queues mod-provided assets; browser launchers may omit external mods. */
+    protected void queueModAssets(){
+        assets.load(mods);
+    }
+
+    /** Initializes loaded mods after the base client has finished loading. */
+    protected void initializeMods(){
+        mods.eachClass(Mod::init);
     }
 
     @Override
@@ -240,7 +255,7 @@ public abstract class ClientLauncher extends ApplicationCore implements Platform
                 for(ApplicationListener listener : modules){
                     listener.init();
                 }
-                mods.eachClass(Mod::init);
+                initializeMods();
                 finished = true;
                 Events.fire(new ClientLoadEvent());
                 Log.info("Total time to load: @ms", Time.timeSinceMillis(beginTime));
@@ -261,7 +276,7 @@ public abstract class ClientLauncher extends ApplicationCore implements Platform
             asyncCore.end();
         }
 
-        if(limitFps){
+        if(limitFps && Core.app.getType() != Application.ApplicationType.web){
             long current = Time.nanos();
             if(nextFrame > current){
                 long toSleep = nextFrame - current;
