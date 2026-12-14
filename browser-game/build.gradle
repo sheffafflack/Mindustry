@@ -83,8 +83,10 @@ tasks.register("browserDist", Sync) {
     from("../core/assets") {
         into("assets")
     }
-    from("../Arc/extensions/fx/assets") {
-        into("vfxshaders")
+    from({
+        configurations.runtimeClasspath.files.findAll { it.name.startsWith("fx-") && it.name.endsWith(".jar") }.collect { zipTree(it) }
+    }) {
+        include "vfxshaders/**"
     }
     from("../LICENSE") { rename { "LICENSE.txt" } }
     from("../browser-backend/NOTICE.md") { rename { "NOTICE.txt" } }
