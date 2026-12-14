@@ -59,10 +59,27 @@ teavm {
     }
 }
 
+def assetManifest = layout.buildDirectory.file("generated/asset-manifest/assets-manifest.json")
+
+tasks.register("generateAssetManifest") {
+    inputs.dir("../core/assets")
+    outputs.file(assetManifest)
+    doLast {
+        def root = file("../core/assets")
+        def entries = fileTree(root).files.findAll { it.isFile() }.sort { a, b -> a.path <=> b.path }.collect { file ->
+            [path: root.toPath().relativize(file.toPath()).toString().replace(File.separator, "/"), bytes: file.length()]
+        }
+        def output = assetManifest.get().asFile
+        output.parentFile.mkdirs()
+        output.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson([files: entries]))
+    }
+}
+
 tasks.register("browserDist", Sync) {
-    dependsOn tasks.named("generateJavaScript")
+    dependsOn tasks.named("generateJavaScript"), tasks.named("generateAssetManifest")
     from("src/main/webapp")
     from(layout.buildDirectory.dir("generated/teavm"))
+    from(assetManifest) { rename { "assets-manifest.json" } }
     from("../core/assets") {
         into("assets")
     }
