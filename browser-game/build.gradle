@@ -19,6 +19,7 @@ dependencies {
 
     implementation "com.github.Anuken.Arc:arc-core:${arcHash}"
     implementation "com.github.Anuken.Arc:flabel:${arcHash}"
+    implementation "com.github.Anuken.Arc:freetype:${arcHash}"
     implementation "com.github.Anuken.Arc:g3d:${arcHash}"
     implementation "com.github.Anuken.Arc:fx:${arcHash}"
     implementation "com.github.Anuken.Arc:arcnet:${arcHash}"
