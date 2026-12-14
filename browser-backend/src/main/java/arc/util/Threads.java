@@ -4,26 +4,38 @@ import arc.*;
 import arc.func.*;
 import arc.struct.*;
 
+import java.util.concurrent.*;
+
 /**
  * Utilities for threaded programming.
  */
 public class Threads{
     private static volatile boolean threadlessExecutorFallback;
 
-    /**
-     * Makes executor factories return serial executors that run queued work on the calling thread instead of creating worker
-     * threads. This is intended for single-threaded runtimes such as browsers and is disabled by default.
-     * <p>
-     * Enable this before initializing classes with static executor fields, notably {@link Core}. Changing this flag only affects
-     * executors created after the change.
-     */
+    /** Enable synchronous executors for single-threaded browser runtimes before Core initializes. */
     public static void setThreadlessExecutorFallback(boolean enabled){
         threadlessExecutorFallback = enabled;
     }
 
-    /** @return whether newly-created executors use the threadless fallback. */
     public static boolean isThreadlessExecutorFallback(){
         return threadlessExecutorFallback;
+    }
+
+    private static ExecutorService executor(ExecutorService normal){
+        return threadlessExecutorFallback ? new DirectExecutor() : normal;
+    }
+
+    private static class DirectExecutor extends AbstractExecutorService{
+        private volatile boolean stopped;
+        @Override public void shutdown(){ stopped = true; }
+        @Override public java.util.List<Runnable> shutdownNow(){ stopped = true; return java.util.Collections.emptyList(); }
+        @Override public boolean isShutdown(){ return stopped; }
+        @Override public boolean isTerminated(){ return stopped; }
+        @Override public boolean awaitTermination(long timeout, TimeUnit unit){ return stopped; }
+        @Override public void execute(Runnable command){
+            if(stopped) throw new RejectedExecutionException("Executor is shut down");
+            command.run();
+        }
     }
 
     public static <T> ThreadLocal<T> local(Prov<T> prov){
@@ -35,60 +47,76 @@ public class Threads{
         };
     }
 
-    public static <T> T await(ArcFuture<T> future){
-        return future.get();
+    public static <T> T await(Future<T> future){
+        try{
+            return future.get();
+        }catch(ExecutionException | InterruptedException ex){
+            throw new ArcRuntimeException(ex.getCause());
+        }
     }
 
-    public static void awaitAll(Seq<? extends ArcFuture<?>> futures){
-        for(ArcFuture<?> future : futures) future.get();
+    public static void awaitAll(Seq<? extends Future<?>> futures){
+        try{
+            for(Future<?> f : futures){
+                f.get();
+            }
+        }catch(ExecutionException | InterruptedException ex){
+            throw new ArcRuntimeException(ex.getCause());
+        }
     }
 
     /** @return an executor with a fixed number of threads which do not expire */
-    public static ArcExecutorService executor(@Nullable String name, int threads){
-        return new ArcExecutorService(name, threads, threadlessExecutorFallback);
+    public static ExecutorService executor(@Nullable String name, int threads){
+        return executor(Executors.newFixedThreadPool(threads, r -> newThread(r, name, true)));
     }
 
     /** @return an executor with a fixed number of threads which do not expire */
-    public static ArcExecutorService executor(int threads){
-        return executor(null, threads);
+    public static ExecutorService executor(int threads){
+        return executor(Executors.newFixedThreadPool(threads, r -> newThread(r, null, true)));
     }
 
     /** @see #executor(String, int) */
-    public static ArcExecutorService executor(@Nullable String name){
+    public static ExecutorService executor(@Nullable String name){
         return executor(name, OS.cores);
     }
 
     /** @see #executor(String, int) */
-    public static ArcExecutorService executor(){
+    public static ExecutorService executor(){
         return executor(null);
     }
 
     /** @return an executor with no max thread count. threads expire after 1 minute of inactivity
      *  @param min the number of threads to keep alive at all times after they are first started */
-    public static ArcExecutorService unboundedExecutor(@Nullable String name, int min){
-        return new ArcExecutorService(name, Math.max(min, OS.cores), threadlessExecutorFallback);
+    public static ExecutorService unboundedExecutor(@Nullable String name, int min){
+        return executor(new ThreadPoolExecutor(min, Integer.MAX_VALUE, 1, TimeUnit.MINUTES, new SynchronousQueue<>(), r -> newThread(r, name, true)));
     }
 
     /** @see #unboundedExecutor(String, int) */
-    public static ArcExecutorService unboundedExecutor(@Nullable String name){
+    public static ExecutorService unboundedExecutor(@Nullable String name){
         return unboundedExecutor(name, 0);
     }
 
     /** @see #unboundedExecutor(String, int) */
-    public static ArcExecutorService unboundedExecutor(){
+    public static ExecutorService unboundedExecutor(){
         return unboundedExecutor(null);
     }
 
     /** @return an executor with a max thread count. threads expire after 1 minute of inactivity
      *  @param max maximum number of threads to create */
-    public static ArcExecutorService boundedExecutor(@Nullable String name, int max){
-        return new ArcExecutorService(name, max, threadlessExecutorFallback);
+    public static ExecutorService boundedExecutor(@Nullable String name, int max){
+        ThreadPoolExecutor exec = new ThreadPoolExecutor(max, max, 1, TimeUnit.MINUTES, new LinkedBlockingQueue<>(), r -> newThread(r, name, true));
+        exec.allowCoreThreadTimeOut(true);
+        return executor(exec);
     }
 
     /** Shuts down the executor and waits for its termination indefinitely. */
-    public static void await(ArcExecutorService exec){
-        exec.shutdown();
-        exec.awaitTermination(Long.MAX_VALUE);
+    public static void await(ExecutorService exec){
+        try{
+            exec.shutdown();
+            exec.awaitTermination(Long.MAX_VALUE, TimeUnit.SECONDS);
+        }catch(InterruptedException e){
+            throw new RuntimeException(e);
+        }
     }
 
     public static void sleep(long ms){
@@ -101,9 +129,7 @@ public class Threads{
 
     public static void sleep(long ms, int ns){
         try{
-            // TeaVM supports the millisecond overload. Round any nanosecond remainder up;
-            // desktop callers retain the same no-earlier-than behavior.
-            Thread.sleep(ms + (ns > 0 ? 1L : 0L));
+            Thread.sleep(ms, ns);
         }catch(InterruptedException e){
             throw new RuntimeException(e);
         }
@@ -150,5 +176,4 @@ public class Threads{
         thread.setUncaughtExceptionHandler((t, e) -> Log.err(e));
         return thread;
     }
-
 }
