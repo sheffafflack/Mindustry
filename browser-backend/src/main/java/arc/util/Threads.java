@@ -82,7 +82,7 @@ public class Threads{
 
     /** @see #executor(String, int) */
     public static ExecutorService executor(){
-        return executor(null);
+        return executor((String)null);
     }
 
     /** @return an executor with no max thread count. threads expire after 1 minute of inactivity
