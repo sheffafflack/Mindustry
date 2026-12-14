@@ -42,7 +42,7 @@ jobs:
         run: ./gradlew -p browser-probe --no-daemon generateJavaScript
 
       - name: Compile browser backend against the exact pinned Arc revision
-        run: ./gradlew -p browser-backend --no-daemon compileJava
+        run: ./gradlew -p browser-backend --no-daemon jar
 
       - name: Package the exact Mindustry core for the browser entry point
         run: ./gradlew --no-daemon :core:jar
