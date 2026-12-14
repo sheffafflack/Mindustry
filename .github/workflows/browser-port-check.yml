@@ -37,3 +37,6 @@ jobs:
 
       - name: Compile desktop and server
         run: ./gradlew --no-daemon desktop:compileJava server:compileJava
+
+      - name: Compile pinned Arc probe with TeaVM
+        run: ./gradlew -p browser-probe --no-daemon generateJavaScript
