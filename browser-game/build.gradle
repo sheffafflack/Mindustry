@@ -51,6 +51,7 @@ tasks.withType(JavaCompile).configureEach {
 
 teavm {
     all {
+        asyncEnabled = true
         mainClass = "io.mindustry.browser.MindustryBrowserLauncher"
     }
     js {
