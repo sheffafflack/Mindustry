@@ -1,0 +1,37 @@
+plugins {
+    id 'java'
+    id 'org.teavm' version '0.15.0'
+}
+
+group = 'io.mindustry.browser'
+version = '0.1.0-SNAPSHOT'
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://jitpack.io' }
+}
+
+dependencies {
+    implementation teavm.libs.jsoApis
+    // Keep this aligned with the exact Arc commit used by the Mindustry root build.
+    implementation 'com.github.Anuken.Arc:arc-core:7445105cd2'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+}
+
+teavm {
+    all {
+        mainClass = 'io.mindustry.browser.probe.ArcProbe'
+    }
+
+    js {
+        targetFileName = 'arc-probe.js'
+        obfuscated = false
+        sourceMap = true
+        debugInformation = true
+        strict = true
+    }
+}
