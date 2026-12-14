@@ -15,6 +15,9 @@ def arcHash = "7445105cd2"
 def productionBuild = providers.gradleProperty("production").map { it.toBoolean() }.getOrElse(false)
 
 dependencies {
+    // Put the browser-specific Arc classes before the stock Arc artifact so TeaVM
+    // resolves the web-safe implementations, not the JVM versions.
+    implementation files("../browser-backend/build/libs/browser-backend-0.1.0-SNAPSHOT.jar")
     implementation files("../core/build/libs/core-release.jar")
 
     implementation "com.github.Anuken.Arc:arc-core:${arcHash}"
@@ -30,13 +33,13 @@ dependencies {
 
     implementation "org.teavm:teavm-jso-apis:0.15.0"
     compileOnly "org.teavm:teavm-core:0.15.0"
-    compileOnly "org.teavm:teavm-classlib:0.15.0"
+    implementation "org.teavm:teavm-classlib:0.15.0"
 }
 
 sourceSets {
     main {
         java {
-            srcDirs = ["src/main/java", "../browser-backend/src/main/java"]
+            srcDirs = ["src/main/java"]
         }
     }
 }
