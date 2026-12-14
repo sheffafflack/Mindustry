@@ -10,33 +10,6 @@ import java.util.concurrent.*;
  * Utilities for threaded programming.
  */
 public class Threads{
-    private static volatile boolean threadlessExecutorFallback;
-
-    /** Enable synchronous executors for single-threaded browser runtimes before Core initializes. */
-    public static void setThreadlessExecutorFallback(boolean enabled){
-        threadlessExecutorFallback = enabled;
-    }
-
-    public static boolean isThreadlessExecutorFallback(){
-        return threadlessExecutorFallback;
-    }
-
-    private static ExecutorService executor(ExecutorService normal){
-        return threadlessExecutorFallback ? new DirectExecutor() : normal;
-    }
-
-    private static class DirectExecutor extends AbstractExecutorService{
-        private volatile boolean stopped;
-        @Override public void shutdown(){ stopped = true; }
-        @Override public java.util.List<Runnable> shutdownNow(){ stopped = true; return java.util.Collections.emptyList(); }
-        @Override public boolean isShutdown(){ return stopped; }
-        @Override public boolean isTerminated(){ return stopped; }
-        @Override public boolean awaitTermination(long timeout, TimeUnit unit){ return stopped; }
-        @Override public void execute(Runnable command){
-            if(stopped) throw new RejectedExecutionException("Executor is shut down");
-            command.run();
-        }
-    }
 
     public static <T> ThreadLocal<T> local(Prov<T> prov){
         return new ThreadLocal<T>(){
@@ -67,12 +40,12 @@ public class Threads{
 
     /** @return an executor with a fixed number of threads which do not expire */
     public static ExecutorService executor(@Nullable String name, int threads){
-        return new DirectExecutor();
+        return Executors.newFixedThreadPool(threads, r -> newThread(r, name, true));
     }
 
     /** @return an executor with a fixed number of threads which do not expire */
     public static ExecutorService executor(int threads){
-        return new DirectExecutor();
+        return Executors.newFixedThreadPool(threads, r -> newThread(r, null, true));
     }
 
     /** @see #executor(String, int) */
@@ -82,13 +55,13 @@ public class Threads{
 
     /** @see #executor(String, int) */
     public static ExecutorService executor(){
-        return executor((String)null);
+        return executor(null);
     }
 
     /** @return an executor with no max thread count. threads expire after 1 minute of inactivity
      *  @param min the number of threads to keep alive at all times after they are first started */
     public static ExecutorService unboundedExecutor(@Nullable String name, int min){
-        return new DirectExecutor();
+        return new ThreadPoolExecutor(min, Integer.MAX_VALUE, 1, TimeUnit.MINUTES, new SynchronousQueue<>(), r -> newThread(r, name, true));
     }
 
     /** @see #unboundedExecutor(String, int) */
@@ -104,7 +77,9 @@ public class Threads{
     /** @return an executor with a max thread count. threads expire after 1 minute of inactivity
      *  @param max maximum number of threads to create */
     public static ExecutorService boundedExecutor(@Nullable String name, int max){
-        return new DirectExecutor();
+        ThreadPoolExecutor exec = new ThreadPoolExecutor(max, max, 1, TimeUnit.MINUTES, new LinkedBlockingQueue<>(), r -> newThread(r, name, true));
+        exec.allowCoreThreadTimeOut(true);
+        return exec;
     }
 
     /** Shuts down the executor and waits for its termination indefinitely. */
@@ -118,11 +93,19 @@ public class Threads{
     }
 
     public static void sleep(long ms){
-        // Browser animation frames provide pacing; blocking sleep is unavailable.
+        try{
+            Thread.sleep(ms);
+        }catch(InterruptedException e){
+            throw new RuntimeException(e);
+        }
     }
 
     public static void sleep(long ms, int ns){
-        // Browser animation frames provide pacing; blocking sleep is unavailable.
+        try{
+            Thread.sleep(ms, ns);
+        }catch(InterruptedException e){
+            throw new RuntimeException(e);
+        }
     }
 
     /** Throws an exception in the main game thread.*/
