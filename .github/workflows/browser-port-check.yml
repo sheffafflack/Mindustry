@@ -49,3 +49,9 @@ jobs:
 
       - name: Compile the real Mindustry browser client with TeaVM
         run: ./gradlew -p browser-game --no-daemon compileJava generateJavaScript
+
+      - name: Pack the exact Mindustry sprite atlases
+        run: ./gradlew --no-daemon :tools:pack
+
+      - name: Assemble the static browser distribution
+        run: ./gradlew -p browser-game --no-daemon browserDist
