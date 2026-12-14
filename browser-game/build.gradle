@@ -1,0 +1,75 @@
+plugins {
+    id "java"
+    id "org.teavm" version "0.15.0"
+}
+
+group = "io.mindustry.browser"
+version = "0.1.0-SNAPSHOT"
+
+repositories {
+    mavenCentral()
+    maven { url = "https://jitpack.io" }
+}
+
+def arcHash = "7445105cd2"
+def productionBuild = providers.gradleProperty("production").map { it.toBoolean() }.getOrElse(false)
+
+dependencies {
+    implementation files("../core/build/libs/core-release.jar")
+
+    implementation "com.github.Anuken.Arc:arc-core:${arcHash}"
+    implementation "com.github.Anuken.Arc:flabel:${arcHash}"
+    implementation "com.github.Anuken.Arc:g3d:${arcHash}"
+    implementation "com.github.Anuken.Arc:fx:${arcHash}"
+    implementation "com.github.Anuken.Arc:arcnet:${arcHash}"
+    implementation "com.github.Anuken.Arc:packer:${arcHash}"
+    implementation "at.yawk.lz4:lz4-java:1.12.0"
+    implementation "com.jcraft:jzlib:1.1.3"
+    implementation "com.github.Anuken:rhino:32395f942976a6d1d21ec9877664554cd5762306"
+
+    implementation "org.teavm:teavm-jso-apis:0.15.0"
+    compileOnly "org.teavm:teavm-core:0.15.0"
+    compileOnly "org.teavm:teavm-classlib:0.15.0"
+}
+
+sourceSets {
+    main {
+        java {
+            srcDirs = ["src/main/java", "../browser-backend/src/main/java"]
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = "UTF-8"
+}
+
+teavm {
+    all {
+        mainClass = "io.mindustry.browser.MindustryBrowserLauncher"
+    }
+    js {
+        targetFileName = "mindustry.js"
+        optimization = productionBuild ? org.teavm.gradle.api.OptimizationLevel.AGGRESSIVE : org.teavm.gradle.api.OptimizationLevel.BALANCED
+        obfuscated = productionBuild
+        sourceMap = !productionBuild
+        debugInformation = !productionBuild
+        strict = true
+    }
+}
+
+tasks.register("browserDist", Sync) {
+    dependsOn tasks.named("generateJavaScript")
+    from("src/main/webapp")
+    from(layout.buildDirectory.dir("generated/teavm"))
+    from("../core/assets") {
+        into("assets")
+    }
+    from("../Arc/extensions/fx/assets") {
+        into("vfxshaders")
+    }
+    from("../LICENSE") { rename { "LICENSE.txt" } }
+    from("../browser-backend/NOTICE.md") { rename { "NOTICE.txt" } }
+    into(layout.buildDirectory.dir("browser-dist"))
+}
