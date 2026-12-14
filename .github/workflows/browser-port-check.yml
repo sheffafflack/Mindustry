@@ -40,3 +40,6 @@ jobs:
 
       - name: Compile pinned Arc probe with TeaVM
         run: ./gradlew -p browser-probe --no-daemon generateJavaScript
+
+      - name: Compile browser backend against the exact pinned Arc revision
+        run: ./gradlew -p browser-backend --no-daemon compileJava
